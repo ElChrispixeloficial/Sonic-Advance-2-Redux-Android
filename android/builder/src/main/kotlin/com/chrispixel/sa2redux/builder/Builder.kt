@@ -1,15 +1,7 @@
 package com.chrispixel.sa2redux.builder
 
-import android.Manifest
-import android.content.ContentResolver
-import android.content.ContentValues
 import android.content.Context
-import android.content.pm.PackageManager
-import android.media.MediaScannerConnection
 import android.net.Uri
-import android.os.Build
-import android.os.Environment
-import android.provider.MediaStore
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.io.File
@@ -31,7 +23,13 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
-data class BuildResult(val apkName: String, val sarName: String, val location: String)
+data class BuildResult(
+    val apkName: String,
+    val sarName: String,
+    val location: String,
+    val apkPath: String,
+    val sarPath: String
+)
 
 interface BuilderProgress {
     fun update(step: Int, percent: Int, detail: String)
@@ -40,7 +38,9 @@ interface BuilderProgress {
 class Builder(
     private val context: Context,
     private val packDir: File,
-    private val workDir: File
+    private val workDir: File,
+    private val outputDir: File,
+    private val runtimeDir: File
 ) {
     private companion object {
         const val ROM_SHA1 = "7bcd6a07af7c894746fa28073fe0c0e34408022d"
@@ -73,18 +73,18 @@ class Builder(
     }
 
     private val tc = File(packDir, "toolchain")
-    private val tools = File(packDir, "tools")
     private val libs = File(packDir, "libs")
     private val sourceDir = File(packDir, "source")
     private val template = File(packDir, "player-template.apk")
-    private val clang = File(tc, "bin/clang")
-    private val clangxx = File(tc, "bin/clang++")
-    private val ldLld = File(tc, "bin/ld.lld")
-    private val llvmAr = File(tc, "bin/llvm-ar")
-    private val llvmStrip = File(tc, "bin/llvm-strip")
-    private val preproc = File(tools, "preproc")
-    private val reduxExtract = File(tools, "redux_extract")
-    private val gbagfxExe = File(tools, "gbagfx")
+    private val runtimeTc = File(runtimeDir, "toolchain")
+    private val runtimeTools = File(runtimeDir, "tools")
+    private val clang = File(runtimeTc, "bin/clang")
+    private val clangxx = File(runtimeTc, "bin/clang++")
+    private val llvmAr = File(runtimeTc, "bin/llvm-ar")
+    private val llvmStrip = File(runtimeTc, "bin/llvm-strip")
+    private val preproc = File(runtimeTools, "preproc")
+    private val reduxExtract = File(runtimeTools, "redux_extract")
+    private val gbagfxExe = File(runtimeTools, "gbagfx")
     private val tree = File(workDir, "tree")
     private val objDir = File(workDir, "obj")
     private val tmpDir = File(workDir, "tmp")
@@ -102,10 +102,12 @@ class Builder(
 
     private data class Conv(val input: String, val output: String, val args: List<String>)
 
-    private data class SavedFile(val name: String, val location: String)
-
     fun build(romUri: Uri, p: BuilderProgress): BuildResult {
         if (!PackInstaller.isReady(packDir)) throw IOException("El pack de compilación está incompleto.")
+        if (!RuntimeToolchain.isReady(runtimeDir)) throw IOException("El runtime interno de compilación está incompleto.")
+        if (!outputDir.isDirectory && !outputDir.mkdirs()) {
+            throw IOException("No se pudo crear la carpeta de salida ${outputDir.absolutePath}")
+        }
         resetWork()
 
         emit(1, 0f, "Leyendo y verificando tu ROM…", p)
@@ -153,13 +155,15 @@ class Builder(
         ApkUtil.repackAndSign(template, libMain, storeFile, storePass, alias, keyPass, outApk) { pct, detail ->
             emit(7, 0.86f * (pct.coerceIn(0, 100) / 100f), detail, p)
         }
-        emit(7, 0.88f, "Guardando APK en Descargas…", p)
-        val stamp = SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date())
-        val apk = saveToDownloads(outApk, "SA2Redux-$stamp.apk", "application/vnd.android.package-archive")
-        emit(7, 0.94f, "Guardando juego.sar en Descargas…", p)
-        val sar = saveToDownloads(sarFile, "juego.sar", "application/octet-stream")
-        emit(7, 1f, "Listo: APK y juego.sar guardados en ${apk.location}", p)
-        return BuildResult(apk.name, sar.name, apk.location)
+        emit(7, 0.88f, "Guardando APK en ${outputDir.absolutePath}…", p)
+        val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
+        val apk = File(outputDir, "SA2Redux-$stamp.apk")
+        copyAtomic(outApk, apk)
+        emit(7, 0.94f, "Guardando juego.sar en ${outputDir.absolutePath}…", p)
+        val sar = File(outputDir, "juego.sar")
+        copyAtomic(sarFile, sar)
+        emit(7, 1f, "Listo: APK y juego.sar guardados en ${outputDir.absolutePath}", p)
+        return BuildResult(apk.name, sar.name, outputDir.absolutePath, apk.absolutePath, sar.absolutePath)
     }
 
     private fun emit(step: Int, fraction: Float, detail: String, p: BuilderProgress) {
@@ -178,7 +182,9 @@ class Builder(
     }
 
     private fun resetWork() {
-        if (workDir.exists()) workDir.deleteRecursively()
+        if (workDir.exists() && !workDir.deleteRecursively()) {
+            throw IOException("No se pudo limpiar la carpeta de trabajo ${workDir.absolutePath}")
+        }
         if (!workDir.mkdirs()) throw IOException("No se pudo crear la carpeta de trabajo")
         if (!tree.mkdirs() || !objDir.mkdirs() || !tmpDir.mkdirs()) {
             throw IOException("No se pudo preparar la carpeta de trabajo")
@@ -484,19 +490,19 @@ class Builder(
                     val mainFlags = if (u.label.endsWith("pret_sdl/sdl2.c")) {
                         listOf("-DSDL_MAIN_HANDLED", "-Dmain=sa2_main")
                     } else emptyList()
-                    val cflags = baseFlags() + sdlInc + quoteInc + C_DEFS + mainFlags
+                    val cflags = listOf(clang.absolutePath) + baseFlags() + sdlInc + quoteInc + C_DEFS + mainFlags
                     runCapture(cflags + listOf("-E", u.src.absolutePath, "-o", iFile.absolutePath),
                         tree, "clang -E ${u.label}")
                     runToFile(listOf(preproc.absolutePath, iFile.absolutePath, "sdl", ""),
                         tree, ppFile, "preproc ${u.label}")
-                    runCapture(baseFlags() + sdlInc + listOf(
+                    runCapture(listOf(clang.absolutePath) + baseFlags() + sdlInc + listOf(
                         "-x", "c", "-c", ppFile.absolutePath, "-o", u.obj.absolutePath
                     ), tree, "clang ${u.label}")
                 }
                 Kind.S -> {
                     runToFile(listOf(preproc.absolutePath, u.src.absolutePath, "sdl", ""),
                         tree, ppFile, "preproc ${u.label}")
-                    runCapture(baseFlags() + sdlInc + C_DEFS + listOf(
+                    runCapture(listOf(clang.absolutePath) + baseFlags() + sdlInc + C_DEFS + listOf(
                         "-E", "-P", "-x", "assembler-with-cpp", ppFile.absolutePath, "-o", iFile.absolutePath
                     ), tree, "clang -E asm ${u.label}")
                     iFile.bufferedReader(Charsets.UTF_8).use { inp ->
@@ -509,7 +515,7 @@ class Builder(
                             }
                         }
                     }
-                    runCapture(baseFlags() + sdlInc + listOf(
+                    runCapture(listOf(clang.absolutePath) + baseFlags() + sdlInc + listOf(
                         "-I${tree.absolutePath}", "-I${File(tree, "sound").absolutePath}",
                         "-c", "-x", "assembler", sFile.absolutePath, "-o", u.obj.absolutePath
                     ), tree, "clang asm ${u.label}")
@@ -565,7 +571,7 @@ class Builder(
         val rsp = File(workDir, "objs.rsp")
         rsp.bufferedWriter(Charsets.UTF_8).use { w ->
             for (o in linkObjs) {
-                w.write(o.absolutePath)
+                w.write(quoteRsp(o.absolutePath))
                 w.newLine()
             }
         }
@@ -574,7 +580,7 @@ class Builder(
             "--target=aarch64-linux-android24",
             "--sysroot=${File(tc, "sysroot").absolutePath}",
             "-resource-dir=${File(tc, "lib/clang/21").absolutePath}",
-            "-shared", "-fPIC",
+            "-shared", "-fPIC", "-fuse-ld=lld",
             "-Wl,-soname,libmain.so",
             "-Wl,-Bsymbolic",
             "-Wl,--no-undefined-version",
@@ -606,13 +612,17 @@ class Builder(
         emit(5, 0.95f, "libmain.so lista (${"%.1f".format(libMain.length() / 1e6)} MB)", p)
     }
 
+    private fun quoteRsp(value: String): String {
+        return "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+    }
+
     private fun processBuilder(cmd: List<String>, cwd: File, mergeError: Boolean): ProcessBuilder {
         val pb = ProcessBuilder(cmd)
         pb.directory(cwd)
         if (mergeError) pb.redirectErrorStream(true)
         val env = pb.environment()
         env.clear()
-        env["PATH"] = File(tc, "bin").absolutePath + ":/system/bin:/system/xbin"
+        env["PATH"] = File(runtimeTc, "bin").absolutePath + ":/system/bin:/system/xbin"
         env["HOME"] = workDir.absolutePath
         env["TMPDIR"] = tmpDir.absolutePath
         env["LC_ALL"] = "C"
@@ -662,69 +672,26 @@ class Builder(
         }
     }
 
-    private fun saveToDownloads(src: File, displayName: String, mime: String): SavedFile {
-        val resolver = context.contentResolver
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            val values = ContentValues().apply {
-                put(MediaStore.Downloads.DISPLAY_NAME, displayName)
-                put(MediaStore.Downloads.MIME_TYPE, mime)
-                put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/SA2Redux")
-                put(MediaStore.Downloads.IS_PENDING, 1)
-            }
-            val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-                ?: throw IOException("No se pudo crear el archivo en Descargas")
-            try {
-                val out = resolver.openOutputStream(uri)
-                    ?: throw IOException("No se pudo escribir en Descargas")
-                copyTo(src, out)
-                values.clear()
-                values.put(MediaStore.Downloads.IS_PENDING, 0)
-                resolver.update(uri, values, null, null)
-            } catch (e: Exception) {
-                try { resolver.delete(uri, null, null) } catch (_: Exception) {}
-                throw e
-            }
-            val actual = queryName(resolver, uri) ?: displayName
-            return SavedFile(actual, "Descargas/SA2Redux")
-        }
-        val hasPerm = context.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) ==
-            PackageManager.PERMISSION_GRANTED
-        val dir: File
-        val label: String
-        if (hasPerm) {
-            dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "SA2Redux")
-            label = "Descargas/SA2Redux"
-        } else {
-            dir = File(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: context.filesDir, "SA2Redux")
-            label = "Android/data/${context.packageName}/files/Download/SA2Redux"
-        }
-        if (!dir.exists() && !dir.mkdirs()) throw IOException("No se pudo crear $label")
-        val dest = File(dir, displayName)
-        FileOutputStream(dest).use { out -> copyTo(src, out) }
+    private fun copyAtomic(src: File, dst: File) {
+        dst.parentFile?.mkdirs()
+        val tmp = File(dst.path + ".part")
         try {
-            MediaScannerConnection.scanFile(context, arrayOf(dest.absolutePath), arrayOf(mime), null)
-        } catch (_: Exception) {}
-        return SavedFile(dest.name, label)
-    }
-
-    private fun queryName(resolver: ContentResolver, uri: Uri): String? {
-        return try {
-            resolver.query(uri, arrayOf(MediaStore.Downloads.DISPLAY_NAME), null, null, null)?.use { c ->
-                if (c.moveToFirst()) c.getString(0) else null
+            FileInputStream(src).use { inp ->
+                FileOutputStream(tmp).use { out -> copyTo(inp, out) }
             }
-        } catch (_: Exception) {
-            null
+            if (dst.exists() && !dst.delete()) throw IOException("No se pudo reemplazar ${dst.name}")
+            if (!tmp.renameTo(dst)) throw IOException("No se pudo guardar ${dst.absolutePath}")
+        } finally {
+            if (tmp.exists()) tmp.delete()
         }
     }
 
-    private fun copyTo(src: File, out: OutputStream) {
-        FileInputStream(src).use { inp ->
-            val buf = ByteArray(65536)
-            while (true) {
-                val n = inp.read(buf)
-                if (n <= 0) break
-                out.write(buf, 0, n)
-            }
+    private fun copyTo(inp: InputStream, out: OutputStream) {
+        val buf = ByteArray(65536)
+        while (true) {
+            val n = inp.read(buf)
+            if (n <= 0) break
+            out.write(buf, 0, n)
         }
     }
 

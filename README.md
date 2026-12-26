@@ -36,7 +36,7 @@ The project combines a native Android application with an adapted game engine an
 
 Download the latest APKs from the [Releases page](https://github.com/ElChrispixeloficial/Sonic-Advance-2-Redux-Android/releases/latest).
 
-The lightweight **SA2 Redux Builder** APK does not include the compiler or the game. On first use it downloads the compilation pack from the release, then asks for your own **Sonic Advance 2 (USA)** ROM. It extracts the assets, builds and signs a playable APK, and saves both the APK and `juego.sar` in `Descargas/SA2Redux`. The pack can also be imported manually from a local ZIP.
+The lightweight **SA2 Redux Builder** APK does not include the compiler or the game. On first use it asks for all-files access and uses `/storage/emulated/0/Sonic compilation/` with `pack/`, `work/` and `output/` folders. It downloads the compilation pack from the release (or imports a local ZIP), copies the executable toolchain into internal app storage because external storage is `noexec`, then asks for your own **Sonic Advance 2 (USA)** ROM. It extracts the assets, builds and signs a playable APK, and saves both the APK and `juego.sar` in `output/`. When finished, it asks whether to keep or delete the compilation folder and launches the APK installer.
 
 No ROM, compiled game or extracted game assets are included in the builder or in the pack. You must own and dump your own cartridge.
 

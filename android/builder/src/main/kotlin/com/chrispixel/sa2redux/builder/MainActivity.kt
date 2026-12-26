@@ -1,13 +1,14 @@
 package com.chrispixel.sa2redux.builder
 
-import android.Manifest
 import android.app.Activity
+import android.app.AlertDialog
+import android.content.ClipData
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.view.View
 import android.view.WindowManager
 import android.widget.Button
@@ -19,7 +20,7 @@ class MainActivity : Activity() {
     companion object {
         private const val REQ_ROM = 11
         private const val REQ_PACK = 12
-        private const val REQ_PERM = 13
+        private const val REQ_INSTALL = 14
         private const val GOLD = 0xFFFFC928.toInt()
         private const val WHITE = 0xFFFFFFFF.toInt()
         private const val MUTED = 0xFF9FB2C8.toInt()
@@ -45,6 +46,7 @@ class MainActivity : Activity() {
     private lateinit var packDir: File
     private var packReady = false
     private var busy = false
+    private var pendingInstallApk: File? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -65,15 +67,55 @@ class MainActivity : Activity() {
         detail = findViewById(R.id.tv_detail)
         action = findViewById(R.id.btn_action)
         local = findViewById(R.id.btn_local)
-        packDir = File(filesDir, "sa2pack")
-        packReady = PackInstaller.isReady(packDir)
+        packDir = Workspace.packDir()
 
         action.setOnClickListener { onPrimary() }
         local.setOnClickListener { if (!busy) openPackPicker() }
+        prepareStorage()
         refreshIdle()
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (busy) return
+        prepareStorage()
+        if (pendingInstallApk == null) refreshIdle()
+    }
+
+    private fun prepareStorage() {
+        if (!Workspace.hasPermission(this)) {
+            packReady = false
+            return
+        }
+        try {
+            Workspace.ensureStructure()
+            packDir = Workspace.packDir()
+            packReady = PackInstaller.isReady(packDir)
+        } catch (_: Exception) {
+            packReady = false
+        }
+    }
+
     private fun refreshIdle() {
+        if (busy) return
+        if (pendingInstallApk != null) {
+            local.visibility = View.GONE
+            action.isEnabled = true
+            action.text = "INSTALAR APK GENERADA"
+            return
+        }
+        if (!Workspace.hasPermission(this)) {
+            local.visibility = View.GONE
+            local.isEnabled = true
+            action.isEnabled = true
+            action.text = "CONCEDER PERMISO DE ARCHIVOS"
+            render(-1, -1, 0,
+                "Para compilar se necesita acceso a todos los archivos y crear la carpeta:\n" +
+                    "${Workspace.root().absolutePath}\n" +
+                    "Pulsa el botón y activa «Permitir acceso para administrar todos los archivos»."
+            )
+            return
+        }
         if (packReady) {
             local.visibility = View.GONE
             action.isEnabled = true
@@ -87,7 +129,7 @@ class MainActivity : Activity() {
             val msg = if (BuildConfig.PACK_URL.isBlank()) {
                 "Primera vez: descarga el pack al pulsar el botón. La URL aún no está configurada; también puedes importar el ZIP local."
             } else {
-                "Primera vez: se descargará el pack de compilación (solo una vez)."
+                "Primera vez: se descargará el pack de compilación (solo una vez) en ${Workspace.root().absolutePath}/pack"
             }
             render(-1, -1, 0, msg)
         }
@@ -95,10 +137,30 @@ class MainActivity : Activity() {
 
     private fun onPrimary() {
         if (busy) return
-        if (packReady) requestPickRom() else startDownload()
+        val pending = pendingInstallApk
+        if (pending != null) {
+            installOrRequest(pending)
+            return
+        }
+        if (!Workspace.hasPermission(this)) {
+            Workspace.requestPermission(this)
+            return
+        }
+        if (!Workspace.ensureStructure()) {
+            render(-1, -1, 0, "No se pudo crear la carpeta ${Workspace.root().absolutePath}. Revisa el permiso de archivos.")
+            status.text = "ERROR"
+            return
+        }
+        packDir = Workspace.packDir()
+        packReady = PackInstaller.isReady(packDir)
+        if (packReady) pickRom() else startDownload()
     }
 
     private fun openPackPicker() {
+        if (!Workspace.hasPermission(this)) {
+            Workspace.requestPermission(this)
+            return
+        }
         val i = Intent(Intent.ACTION_OPEN_DOCUMENT)
         i.addCategory(Intent.CATEGORY_OPENABLE)
         i.type = "*/*"
@@ -106,25 +168,11 @@ class MainActivity : Activity() {
         startActivityForResult(i, REQ_PACK)
     }
 
-    private fun requestPickRom() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q &&
-            checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE), REQ_PERM)
-        } else {
-            pickRom()
-        }
-    }
-
     private fun pickRom() {
         val i = Intent(Intent.ACTION_OPEN_DOCUMENT)
         i.addCategory(Intent.CATEGORY_OPENABLE)
         i.type = "*/*"
         startActivityForResult(i, REQ_ROM)
-    }
-
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == REQ_PERM) pickRom()
     }
 
     private fun startDownload() {
@@ -137,8 +185,9 @@ class MainActivity : Activity() {
         render(0, -1, 0, "Conectando con el servidor…")
         Thread({
             try {
+                Workspace.requireStructure()
                 PackInstaller.downloadAndInstall(
-                    applicationContext, packDir, BuildConfig.PACK_URL, BuildConfig.PACK_SHA256
+                    applicationContext, Workspace.packDir(), BuildConfig.PACK_URL, BuildConfig.PACK_SHA256
                 ) { pct, msg ->
                     ui { if (busy) render(0, -1, pct, msg) }
                 }
@@ -161,8 +210,9 @@ class MainActivity : Activity() {
         render(0, -1, 0, "Copiando pack local…")
         Thread({
             try {
+                Workspace.requireStructure()
                 PackInstaller.installFromUri(
-                    applicationContext, packDir, uri, BuildConfig.PACK_SHA256
+                    applicationContext, Workspace.packDir(), uri, BuildConfig.PACK_SHA256
                 ) { pct, msg ->
                     ui { if (busy) render(0, -1, pct, msg) }
                 }
@@ -192,10 +242,20 @@ class MainActivity : Activity() {
 
     private fun startBuild(uri: Uri) {
         startBusy()
-        render(1, 0, 0, "Preparando compilación…")
+        render(1, 0, 0, "Preparando runtime interno…")
         Thread({
             try {
-                val result = Builder(applicationContext, packDir, File(filesDir, "work")).build(
+                val runtimeDir = Workspace.runtimeDir(applicationContext)
+                RuntimeToolchain.prepare(packDir, runtimeDir) { msg ->
+                    ui { if (busy) render(1, 0, 0, msg) }
+                }
+                val result = Builder(
+                    applicationContext,
+                    packDir,
+                    Workspace.workDir(),
+                    Workspace.outputDir(),
+                    runtimeDir
+                ).build(
                     uri,
                     object : BuilderProgress {
                         override fun update(step: Int, percent: Int, detail: String) {
@@ -203,6 +263,7 @@ class MainActivity : Activity() {
                         }
                     }
                 )
+                val installApk = copyApkForInstall(File(result.apkPath))
                 ui {
                     finishBusy()
                     packReady = true
@@ -211,19 +272,121 @@ class MainActivity : Activity() {
                     action.isEnabled = true
                     render(
                         -1, 7, 100,
-                        "Listo.\nAPK: ${result.location}/${result.apkName}\njuego.sar: ${result.location}/${result.sarName}"
+                        "Listo.\nAPK: ${result.apkPath}\njuego.sar: ${result.sarPath}"
                     )
+                    showPostBuildDialog(result, installApk)
                 }
             } catch (t: Throwable) {
                 ui {
                     finishBusy()
+                    packReady = PackInstaller.isReady(packDir)
                     action.text = "REINTENTAR"
                     action.isEnabled = true
+                    local.visibility = if (packReady) View.GONE else View.VISIBLE
                     render(-1, 0, 0, "Error: ${t.message ?: t.toString()}")
                     status.text = "ERROR"
                 }
             }
         }, "sa2-build").start()
+    }
+
+    private fun copyApkForInstall(apk: File): File {
+        val dir = File(cacheDir, "install")
+        if (dir.exists()) dir.listFiles()?.forEach { it.delete() }
+        if (!dir.exists() && !dir.mkdirs()) throw java.io.IOException("No se pudo preparar la caché de instalación")
+        val dst = File(dir, apk.name)
+        apk.inputStream().use { inp ->
+            dst.outputStream().use { out -> inp.copyTo(out, 65536) }
+        }
+        if (!dst.isFile || dst.length() == 0L) throw java.io.IOException("No se pudo copiar el APK para instalar")
+        return dst
+    }
+
+    private fun showPostBuildDialog(result: BuildResult, installApk: File) {
+        AlertDialog.Builder(this)
+            .setTitle("Compilación terminada")
+            .setMessage(
+                "APK: ${result.apkPath}\njuego.sar: ${result.sarPath}\n\n" +
+                    "¿Qué quieres hacer con la carpeta de compilación?\n" +
+                    "${Workspace.root().absolutePath}\n\n" +
+                    "CONSERVAR: mantiene el pack, las fuentes de trabajo y la salida para futuras compilaciones.\n" +
+                    "BORRAR: elimina la carpeta externa y el runtime interno después de esta compilación.\n\n" +
+                    "Después se abrirá la instalación del APK generado."
+            )
+            .setCancelable(false)
+            .setPositiveButton("CONSERVAR") { dialog, _ ->
+                dialog.dismiss()
+                installOrRequest(installApk)
+            }
+            .setNegativeButton("BORRAR") { dialog, _ ->
+                dialog.dismiss()
+                deleteGeneratedData(installApk)
+            }
+            .show()
+    }
+
+    private fun deleteGeneratedData(installApk: File) {
+        startBusy()
+        action.text = "BORRANDO…"
+        render(7, 7, 100, "Borrando ${Workspace.root().absolutePath}…")
+        Thread({
+            val rootOk = Workspace.deleteRoot()
+            val runtimeDir = Workspace.runtimeDir(applicationContext)
+            val runtimeOk = !runtimeDir.exists() || runtimeDir.deleteRecursively()
+            ui {
+                finishBusy()
+                packReady = false
+                local.visibility = View.VISIBLE
+                if (rootOk && runtimeOk) {
+                    render(-1, -1, 0, "Carpeta borrada. Iniciando instalación del APK…")
+                } else {
+                    render(-1, -1, 0, "No se pudo borrar todo el contenido de la carpeta. Iniciando instalación del APK…")
+                }
+                installOrRequest(installApk)
+            }
+        }, "sa2-delete").start()
+    }
+
+    private fun installOrRequest(apk: File) {
+        pendingInstallApk = apk
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
+            action.isEnabled = true
+            action.text = "REINTENTAR INSTALACIÓN"
+            render(-1, 7, 100,
+                "Permite instalar aplicaciones desconocidas para SA2 Redux Builder y vuelve atrás para instalar el APK."
+            )
+            try {
+                startActivityForResult(
+                    Intent(
+                        Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:$packageName")
+                    ),
+                    REQ_INSTALL
+                )
+            } catch (t: Throwable) {
+                render(-1, 7, 100, "No se pudo abrir el ajuste de instalación: ${t.message ?: t.toString()}")
+            }
+            return
+        }
+        launchInstaller(apk)
+    }
+
+    private fun launchInstaller(apk: File) {
+        pendingInstallApk = null
+        val uri = Uri.parse("content://${packageName}.apkprovider/${Uri.encode(apk.name)}")
+        val intent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, "application/vnd.android.package-archive")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            clipData = ClipData.newRawUri(apk.name, uri)
+        }
+        try {
+            startActivityForResult(intent, REQ_INSTALL)
+        } catch (t: Throwable) {
+            pendingInstallApk = apk
+            action.isEnabled = true
+            action.text = "INSTALAR APK GENERADA"
+            render(-1, 7, 100, "No se pudo abrir el instalador de APK: ${t.message ?: t.toString()}")
+        }
     }
 
     private fun startBusy() {
@@ -279,14 +442,46 @@ class MainActivity : Activity() {
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (resultCode != RESULT_OK || data?.data == null) {
-            if (!busy) refreshIdle()
-            return
-        }
-        val uri = data.data!!
         when (requestCode) {
-            REQ_PACK -> startLocalInstall(uri)
-            REQ_ROM -> startBuild(uri)
+            Workspace.REQ_STORAGE -> {
+                prepareStorage()
+                if (pendingInstallApk == null) refreshIdle()
+                if (Workspace.hasPermission(this) && !packReady && !busy) {
+                    local.visibility = View.VISIBLE
+                }
+            }
+            REQ_INSTALL -> {
+                val pending = pendingInstallApk
+                if (pending != null) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
+                        action.isEnabled = true
+                        action.text = "REINTENTAR INSTALACIÓN"
+                        render(-1, 7, 100,
+                            "Aún no está permitido instalar aplicaciones desconocidas. Actívalo y pulsa «REINTENTAR INSTALACIÓN»."
+                        )
+                    } else {
+                        launchInstaller(pending)
+                    }
+                } else if (!busy) {
+                    refreshIdle()
+                }
+            }
+            REQ_PACK, REQ_ROM -> {
+                val uri = data?.data
+                if (resultCode == RESULT_OK && uri != null) {
+                    if (requestCode == REQ_PACK) startLocalInstall(uri) else startBuild(uri)
+                } else if (!busy) {
+                    refreshIdle()
+                }
+            }
+        }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == Workspace.REQ_STORAGE) {
+            prepareStorage()
+            if (pendingInstallApk == null) refreshIdle()
         }
     }
 }

@@ -50,10 +50,14 @@ Compila localmente con un entorno compatible. El NDK oficial x86_64 no corre dir
 
 El APK ligero **SA2 Redux Builder** se descarga desde
 [Releases](https://github.com/ElChrispixeloficial/Sonic-Advance-2-Redux-Android/releases/latest).
-La primera vez descarga el pack de compilación desde el release (o se importa
-un ZIP local), pide una ROM propia de **Sonic Advance 2 (USA)** y genera en
-`Descargas/SA2Redux` una APK firmada y `juego.sar`, sin incluir la ROM ni
-assets extraídos en el repositorio.
+La primera vez pide acceso a todos los archivos y trabaja en
+`/storage/emulated/0/Sonic compilation/` con carpetas `pack/`, `work/` y
+`output/`. Descarga el pack de compilación desde el release (o importa un ZIP
+local), copia el toolchain ejecutable al almacenamiento interno de la app porque
+el almacenamiento externo es `noexec`, pide una ROM propia de **Sonic Advance 2
+(USA)** y genera en `output/` una APK firmada y `juego.sar`, sin incluir la ROM
+ni assets extraídos en el repositorio. Al terminar pregunta si conservar o borrar
+la carpeta de compilación y lanza la instalación de la APK.
 
 Módulo: `android/builder`. Compilar con `gradle :builder:assembleRelease`.
 La URL y SHA-256 del pack se pueden cambiar con `-Psa2PackUrl=` y
