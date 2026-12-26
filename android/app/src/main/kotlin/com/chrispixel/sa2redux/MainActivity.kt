@@ -11,6 +11,7 @@ import android.widget.ImageButton
 import android.widget.ImageView
 import org.libsdl.app.SDLActivity
 import java.io.File
+import kotlin.math.roundToInt
 
 class MainActivity : SDLActivity() {
 
@@ -44,6 +45,7 @@ class MainActivity : SDLActivity() {
     }
 
     private val loader = PixelAssetLoader()
+    private val controlViews = HashMap<String, View>()
     private lateinit var pad: FrameLayout
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -61,7 +63,6 @@ class MainActivity : SDLActivity() {
 
         pad = FrameLayout(this)
 
-        val dpadSize = dp(190)
         val dpad = DpadView(
             this,
             controlPaths("UP"),
@@ -70,19 +71,17 @@ class MainActivity : SDLActivity() {
             controlPaths("RIGHT"),
             loader
         )
-        val dpadLp = FrameLayout.LayoutParams(dpadSize, dpadSize, Gravity.BOTTOM or Gravity.LEFT)
-        dpadLp.leftMargin = dp(12)
-        dpadLp.bottomMargin = dp(12)
-        pad.addView(dpad, dpadLp)
+        addControl(ControlLayout.DPAD, dpad)
 
-        addActionButton("A", KeyEvent.KEYCODE_C, Gravity.BOTTOM or Gravity.RIGHT, 16, 72, 72)
-        addActionButton("B", KeyEvent.KEYCODE_X, Gravity.BOTTOM or Gravity.RIGHT, 92, 16, 72)
-        addActionButton("L", KeyEvent.KEYCODE_S, Gravity.TOP or Gravity.LEFT, 16, 16, 64)
-        addActionButton("R", KeyEvent.KEYCODE_D, Gravity.TOP or Gravity.RIGHT, 16, 16, 64)
-        addActionButton("START", KeyEvent.KEYCODE_ENTER, Gravity.TOP or Gravity.RIGHT, 96, 18, 56)
-        addActionButton("SELECT", KeyEvent.KEYCODE_BACKSLASH, Gravity.TOP or Gravity.LEFT, 96, 18, 56)
+        addActionButton("A", KeyEvent.KEYCODE_C)
+        addActionButton("B", KeyEvent.KEYCODE_X)
+        addActionButton("L", KeyEvent.KEYCODE_S)
+        addActionButton("R", KeyEvent.KEYCODE_D)
+        addActionButton("START", KeyEvent.KEYCODE_ENTER)
+        addActionButton("SELECT", KeyEvent.KEYCODE_BACKSLASH)
 
         addContentView(pad, FrameLayout.LayoutParams(-1, -1))
+        pad.post { applyControlLayout() }
         addSettingsButton()
         CrashLogger.event("MainActivity.onCreate completado")
     }
@@ -90,11 +89,32 @@ class MainActivity : SDLActivity() {
     override fun onResume() {
         super.onResume()
         CrashLogger.event("MainActivity.onResume: acceso_todos_archivos=" + CrashLogger.hasAllFilesAccess())
+        if (::pad.isInitialized) pad.post { applyControlLayout() }
     }
 
     override fun onDestroy() {
         CrashLogger.event("MainActivity.onDestroy (cierre normal)")
         super.onDestroy()
+    }
+
+    private fun applyControlLayout() {
+        if (!::pad.isInitialized || pad.width <= 0 || pad.height <= 0 || controlViews.isEmpty()) return
+        val density = resources.displayMetrics.density
+        val layout = ControlLayout.load(this)
+            ?: ControlLayout.defaults(pad.width, pad.height, density)
+        for ((id, view) in controlViews) {
+            val p = layout[id] ?: continue
+            val clamped = ControlLayout.clamp(p, pad.width, pad.height, density)
+            val size = (clamped.sizeDp * density).roundToInt()
+            val lp = FrameLayout.LayoutParams(size, size, Gravity.TOP or Gravity.LEFT)
+            lp.leftMargin = (clamped.cx * pad.width - size / 2f)
+                .roundToInt()
+                .coerceIn(0, (pad.width - size).coerceAtLeast(0))
+            lp.topMargin = (clamped.cy * pad.height - size / 2f)
+                .roundToInt()
+                .coerceIn(0, (pad.height - size).coerceAtLeast(0))
+            view.layoutParams = lp
+        }
     }
 
     private fun installCrashHandler() {
@@ -137,66 +157,21 @@ class MainActivity : SDLActivity() {
         pad.addView(b, p)
     }
 
-    private fun addActionButton(id: String, key: Int, gravity: Int, x: Int, y: Int, sizeDp: Int) {
+    private fun addControl(id: String, view: View) {
+        view.tag = id
+        controlViews[id] = view
+        pad.addView(view, FrameLayout.LayoutParams(0, 0))
+    }
+
+    private fun addActionButton(id: String, key: Int) {
         val v = ImageView(this)
-        v.tag = id
         v.isClickable = true
         v.isFocusable = false
         v.scaleType = ImageView.ScaleType.FIT_CENTER
-        val paths = controlPaths(id)
-        val button = PixelButton(id, key, paths, v, loader, this)
+        val button = PixelButton(id, key, controlPaths(id), v, loader, this)
         button.refresh()
         v.setOnTouchListener { view, e -> button.onTouch(view, e) }
-        val p = FrameLayout.LayoutParams(dp(sizeDp), dp(sizeDp), gravity)
-        if ((gravity and Gravity.RIGHT) == Gravity.RIGHT) p.rightMargin = dp(x) else p.leftMargin = dp(x)
-        if ((gravity and Gravity.BOTTOM) == Gravity.BOTTOM) p.bottomMargin = dp(y) else p.topMargin = dp(y)
-        pad.addView(v, p)
-    }
-
-    private fun controlPaths(id: String): Map<ControlState, String> {
-        return when (id) {
-            "A" -> mapOf(
-                ControlState.NORMAL to "pixel_controls/Boton_A/Boton_A_Normal.png",
-                ControlState.PRESIONADO to "pixel_controls/Boton_A/Boton_A_Presionado.png",
-                ControlState.TOTAL to "pixel_controls/Boton_A/Boton_A_Totalmente_Presionado.png")
-            "B" -> mapOf(
-                ControlState.NORMAL to "pixel_controls/Boton_B/Boton_B_Normal.png",
-                ControlState.PRESIONADO to "pixel_controls/Boton_B/Boton_B_Presionado.png",
-                ControlState.TOTAL to "pixel_controls/Boton_B/Boton_B_Totalmente_Presionado.png")
-            "L" -> mapOf(
-                ControlState.NORMAL to "pixel_controls/L/L_Normal.png",
-                ControlState.PRESIONADO to "pixel_controls/L/L_Presionado.png",
-                ControlState.TOTAL to "pixel_controls/L/L_Totalmente_Presionado.png")
-            "R" -> mapOf(
-                ControlState.NORMAL to "pixel_controls/R/R_Normal.png",
-                ControlState.PRESIONADO to "pixel_controls/R/R_Presionado.png",
-                ControlState.TOTAL to "pixel_controls/R/R_Totalmente_Presionado.png")
-            "START" -> mapOf(
-                ControlState.NORMAL to "pixel_controls/Start/Start_Normal.png",
-                ControlState.PRESIONADO to "pixel_controls/Start/Start_Presionado.png",
-                ControlState.TOTAL to "pixel_controls/Start/Start_Totalmente_Presionado.png")
-            "SELECT" -> mapOf(
-                ControlState.NORMAL to "pixel_controls/Select/Select_Normal.png",
-                ControlState.PRESIONADO to "pixel_controls/Select/Select_Presionado.png",
-                ControlState.TOTAL to "pixel_controls/Select/Select_Totalmente_Presionado.png")
-            "UP" -> mapOf(
-                ControlState.NORMAL to "pixel_controls/Cruceta/Arriba/Cruceta_Arriba_Normal.png",
-                ControlState.PRESIONADO to "pixel_controls/Cruceta/Arriba/Cruceta_Arriba_Presionado.png",
-                ControlState.TOTAL to "pixel_controls/Cruceta/Arriba/Cruceta_Arriba_Totalmente_Presionado.png")
-            "DOWN" -> mapOf(
-                ControlState.NORMAL to "pixel_controls/Cruceta/Abajo/Cruceta_Abajo_Normal.png",
-                ControlState.PRESIONADO to "pixel_controls/Cruceta/Abajo/Cruceta_Abajo_Presionado.png",
-                ControlState.TOTAL to "pixel_controls/Cruceta/Abajo/Cruceta_Abajo_Totalmente_Presionado.png")
-            "LEFT" -> mapOf(
-                ControlState.NORMAL to "pixel_controls/Cruceta/Izquierda/Cruceta_Izquierda_Normal.png",
-                ControlState.PRESIONADO to "pixel_controls/Cruceta/Izquierda/Cruceta_Izquierda_Presionado.png",
-                ControlState.TOTAL to "pixel_controls/Cruceta/Izquierda/Cruceta_Izquierda_Totalmente_Presionado.png")
-            "RIGHT" -> mapOf(
-                ControlState.NORMAL to "pixel_controls/Cruceta/Derecha/Cruceta_Derecha_Normal.png",
-                ControlState.PRESIONADO to "pixel_controls/Cruceta/Derecha/Cruceta_Derecha_Presionado.png",
-                ControlState.TOTAL to "pixel_controls/Cruceta/Derecha/Cruceta_Derecha_Totalmente_Presionado.png")
-            else -> mapOf()
-        }
+        addControl(id, v)
     }
 
     private fun dp(v: Int): Int {

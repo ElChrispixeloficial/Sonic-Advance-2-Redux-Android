@@ -17,7 +17,7 @@ Developed by **Chrispixel Development**
 
 **Sonic Advance 2 Redux Android** is an independent community project that adapts [Sonic Advance 2 Redux](https://github.com/KillerBunny12/Sonic-Advance-2-Redux) to run natively on Android devices.
 
-The goal is to run the original game engine on Android ARM64 without a Game Boy Advance emulator, desktop compatibility layer or game-streaming service.
+**We are the first functional project to make Sonic Advance 2 Redux work correctly on Android**: native ARM64 execution with functional menus, gameplay, audio and touch/gamepad controls, without a Game Boy Advance emulator, desktop compatibility layer or game-streaming service.
 
 The project combines a native Android application with an adapted game engine and SDL2 platform integration.
 
@@ -26,10 +26,11 @@ The project combines a native Android application with an adapted game engine an
 - Native ARM64-v8a execution
 - Android application integration
 - SDL2 platform integration
-- Touchscreen controls
+- Touchscreen controls with an interactive layout editor (drag, pinch/resize, reset and save)
 - Functional menus and gameplay
 - Native audio support
 - On-device builder with on-demand compiler pack download
+- First functional Android port of Sonic Advance 2 Redux
 - Tested on Android 15
 
 ## 📦 Official release
@@ -89,6 +90,7 @@ The directive was corrected to `.align 3`, restoring the intended 24-byte entry 
 - [ ] Continue Android UI modernization
 - [x] Prepare signed release builds
 - [x] Add on-device APK builder
+- [x] Add interactive touch control layout editor
 - [x] Document the complete build process
 
 ## 📄 Credits

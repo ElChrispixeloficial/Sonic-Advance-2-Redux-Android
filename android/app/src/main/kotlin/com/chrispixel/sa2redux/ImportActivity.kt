@@ -71,6 +71,9 @@ class ImportActivity : Activity() {
         action = findViewById(R.id.btn_action)
         val settings = findViewById<Button>(R.id.btn_settings)
         settings.setOnClickListener { toggleSettings() }
+        findViewById<Button>(R.id.btn_control_layout).setOnClickListener {
+            startActivity(Intent(this, ControlLayoutEditorActivity::class.java))
+        }
 
         if (bundled.exists()) {
             ready()

@@ -1,6 +1,6 @@
 # SA2 Redux en Android (arm64)
 
-Estado: **compilado y verificado** (`gradle assembleDebug` genera `app-debug.apk` con `libmain.so` + `libSDL2.so` para `arm64-v8a`). No se ha probado en un teléfono.
+Estado: **primer proyecto funcional en hacer que Sonic Advance 2 Redux funcione correctamente en Android** (menús, jugabilidad, audio y controles táctiles en ARM64 nativo, sin emulador ni capa de compatibilidad). Verificado en Android 15 (Nubia Neo 3 5G); `gradle assembleDebug` genera `app-debug.apk` con `libmain.so` + `libSDL2.so` para `arm64-v8a`.
 
 ## Qué es
 El juego se compila tal cual (C, más `gpsp_renderer.cc`) con el NDK; el arranque de Android es C++ y los botones táctiles son Java.
@@ -45,6 +45,9 @@ Compila localmente con un entorno compatible. El NDK oficial x86_64 no corre dir
 - AGP usa `aapt2` x86_64: en aarch64 se puede usar el de Debian con `-Pandroid.aapt2FromMavenOverride=/usr/lib/android-sdk/build-tools/debian/aapt2`.
 - AGP invoca `llvm-strip` desde `toolchains/llvm/prebuilt/linux-x86_64`: en un NDK arm64, enlaza esa carpeta a `linux-arm64`.
 - NDK r31 eliminó `sources/android/cpufeatures`: cópialo del NDK r26 para SDL2 2.30.3, o usa NDK 26.3.
+
+## Editor de layout de controles
+En **Ajustes → EDITAR LAYOUT DE CONTROLES** (también desde el botón ⚙ dentro del juego) se abre el editor táctil de la cruceta y los botones A, B, L, R, START y SELECT. Arrastra cualquier control para moverlo; pellizca sobre un control seleccionado o usa **TAMAÑO −/+** para redimensionarlo; **RESTABLECER** vuelve a la disposición original y **GUARDAR** conserva el layout en las preferencias privadas de la app. Los cambios se aplican al volver al juego y se mantienen entre reinicios.
 
 ## Builder en el teléfono (release oficial)
 

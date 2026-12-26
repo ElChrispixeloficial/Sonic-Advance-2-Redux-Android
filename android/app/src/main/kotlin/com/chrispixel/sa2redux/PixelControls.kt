@@ -19,6 +19,52 @@ enum class ControlState { NORMAL, PRESIONADO, TOTAL }
 
 enum class Direction { UP, DOWN, LEFT, RIGHT }
 
+fun controlPaths(id: String): Map<ControlState, String> {
+    return when (id) {
+        "A" -> mapOf(
+            ControlState.NORMAL to "pixel_controls/Boton_A/Boton_A_Normal.png",
+            ControlState.PRESIONADO to "pixel_controls/Boton_A/Boton_A_Presionado.png",
+            ControlState.TOTAL to "pixel_controls/Boton_A/Boton_A_Totalmente_Presionado.png")
+        "B" -> mapOf(
+            ControlState.NORMAL to "pixel_controls/Boton_B/Boton_B_Normal.png",
+            ControlState.PRESIONADO to "pixel_controls/Boton_B/Boton_B_Presionado.png",
+            ControlState.TOTAL to "pixel_controls/Boton_B/Boton_B_Totalmente_Presionado.png")
+        "L" -> mapOf(
+            ControlState.NORMAL to "pixel_controls/L/L_Normal.png",
+            ControlState.PRESIONADO to "pixel_controls/L/L_Presionado.png",
+            ControlState.TOTAL to "pixel_controls/L/L_Totalmente_Presionado.png")
+        "R" -> mapOf(
+            ControlState.NORMAL to "pixel_controls/R/R_Normal.png",
+            ControlState.PRESIONADO to "pixel_controls/R/R_Presionado.png",
+            ControlState.TOTAL to "pixel_controls/R/R_Totalmente_Presionado.png")
+        "START" -> mapOf(
+            ControlState.NORMAL to "pixel_controls/Start/Start_Normal.png",
+            ControlState.PRESIONADO to "pixel_controls/Start/Start_Presionado.png",
+            ControlState.TOTAL to "pixel_controls/Start/Start_Totalmente_Presionado.png")
+        "SELECT" -> mapOf(
+            ControlState.NORMAL to "pixel_controls/Select/Select_Normal.png",
+            ControlState.PRESIONADO to "pixel_controls/Select/Select_Presionado.png",
+            ControlState.TOTAL to "pixel_controls/Select/Select_Totalmente_Presionado.png")
+        "UP" -> mapOf(
+            ControlState.NORMAL to "pixel_controls/Cruceta/Arriba/Cruceta_Arriba_Normal.png",
+            ControlState.PRESIONADO to "pixel_controls/Cruceta/Arriba/Cruceta_Arriba_Presionado.png",
+            ControlState.TOTAL to "pixel_controls/Cruceta/Arriba/Cruceta_Arriba_Totalmente_Presionado.png")
+        "DOWN" -> mapOf(
+            ControlState.NORMAL to "pixel_controls/Cruceta/Abajo/Cruceta_Abajo_Normal.png",
+            ControlState.PRESIONADO to "pixel_controls/Cruceta/Abajo/Cruceta_Abajo_Presionado.png",
+            ControlState.TOTAL to "pixel_controls/Cruceta/Abajo/Cruceta_Abajo_Totalmente_Presionado.png")
+        "LEFT" -> mapOf(
+            ControlState.NORMAL to "pixel_controls/Cruceta/Izquierda/Cruceta_Izquierda_Normal.png",
+            ControlState.PRESIONADO to "pixel_controls/Cruceta/Izquierda/Cruceta_Izquierda_Presionado.png",
+            ControlState.TOTAL to "pixel_controls/Cruceta/Izquierda/Cruceta_Izquierda_Totalmente_Presionado.png")
+        "RIGHT" -> mapOf(
+            ControlState.NORMAL to "pixel_controls/Cruceta/Derecha/Cruceta_Derecha_Normal.png",
+            ControlState.PRESIONADO to "pixel_controls/Cruceta/Derecha/Cruceta_Derecha_Presionado.png",
+            ControlState.TOTAL to "pixel_controls/Cruceta/Derecha/Cruceta_Derecha_Totalmente_Presionado.png")
+        else -> mapOf()
+    }
+}
+
 class PixelAssetLoader {
     private val cache = HashMap<String, Bitmap?>()
     private val boxes = HashMap<Bitmap, IntArray>()
