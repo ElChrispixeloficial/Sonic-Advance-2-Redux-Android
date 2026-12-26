@@ -46,5 +46,18 @@ Compila localmente con un entorno compatible. El NDK oficial x86_64 no corre dir
 - AGP invoca `llvm-strip` desde `toolchains/llvm/prebuilt/linux-x86_64`: en un NDK arm64, enlaza esa carpeta a `linux-arm64`.
 - NDK r31 eliminó `sources/android/cpufeatures`: cópialo del NDK r26 para SDL2 2.30.3, o usa NDK 26.3.
 
+## Builder en el teléfono (release oficial)
+
+El APK ligero **SA2 Redux Builder** se descarga desde
+[Releases](https://github.com/ElChrispixeloficial/Sonic-Advance-2-Redux-Android/releases/latest).
+La primera vez descarga el pack de compilación desde el release (o se importa
+un ZIP local), pide una ROM propia de **Sonic Advance 2 (USA)** y genera en
+`Descargas/SA2Redux` una APK firmada y `juego.sar`, sin incluir la ROM ni
+assets extraídos en el repositorio.
+
+Módulo: `android/builder`. Compilar con `gradle :builder:assembleRelease`.
+La URL y SHA-256 del pack se pueden cambiar con `-Psa2PackUrl=` y
+`-Psa2PackSha256=`. El pack no contiene ROM, `libmain.so` ni `juego.sar`.
+
 ## No publiques
-La ROM, los assets extraídos ni el APK: contienen material de SEGA.
+La ROM, los assets extraídos ni la APK jugable compilada: contienen material de SEGA.

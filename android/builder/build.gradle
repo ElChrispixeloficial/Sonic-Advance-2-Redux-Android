@@ -1,0 +1,43 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android' version '2.0.21'
+}
+
+def packUrl = (findProperty('sa2PackUrl') ?: 'https://github.com/ElChrispixeloficial/Sonic-Advance-2-Redux-Android/releases/download/v1.0.0/sa2-builder-pack-arm64.zip').toString()
+def packSha = (findProperty('sa2PackSha256') ?: 'f47d44e2211e0b5fbf4652c66c5b883038a59781956176b41d71d0e0bd14b7ae').toString()
+
+android {
+    namespace 'com.chrispixel.sa2redux.builder'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.chrispixel.sa2redux.builder'
+        minSdk 24
+        targetSdk 28
+        versionCode 1
+        versionName '1.0.0'
+        buildConfigField 'String', 'PACK_URL', '"' + packUrl.replace('\\', '\\\\').replace('"', '\\"') + '"'
+        buildConfigField 'String', 'PACK_SHA256', '"' + packSha.replace('\\', '\\\\').replace('"', '\\"') + '"'
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+
+    buildFeatures { buildConfig true }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+}
+
+dependencies {
+    implementation 'org.jetbrains.kotlin:kotlin-stdlib:2.0.21'
+    implementation 'com.android.tools.build:apksig:8.5.2'
+}
+
+tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
+    kotlinOptions.jvmTarget = '1.8'
+}

@@ -115,14 +115,20 @@ sa2_bossrush.dat
 
 # Android build outputs and local configuration
 android/.gradle/
+android/.kotlin/
 android/.idea/
 android/local.properties
 android/app/.cxx/
 android/app/build/
+android/builder/build/
+android/app/src/main/assets/juego.sar
+/android/SDL2/
 *.apk
 *.aab
 *.jks
 *.keystore
+*.p12
+/sa2-builder-pack*.zip
 
 # ---- main: no original game assets --------------------------------------------
 # Graphics, music, sound, maps and other data of Sonic Advance 2 are NOT in this repository.

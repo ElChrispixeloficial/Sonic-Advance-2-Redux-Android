@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true"
+    android:background="@color/sa2_dark">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="32dp"
+        android:paddingEnd="32dp"
+        android:paddingTop="24dp"
+        android:paddingBottom="24dp">
+        <TextView
+            android:id="@+id/tv_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:text="@string/app_name"
+            android:textColor="@color/sa2_gold"
+            android:textSize="34sp"
+            android:textStyle="bold|italic" />
+        <TextView
+            android:id="@+id/tv_subtitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center"
+            android:text="Usa tu copia original (USA, .gba)"
+            android:textColor="@color/sa2_text"
+            android:textSize="14sp" />
+        <LinearLayout
+            android:id="@+id/layout_card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:orientation="vertical"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp"
+            android:paddingTop="12dp"
+            android:paddingBottom="12dp"
+            android:background="@drawable/bg_card">
+            <TextView
+                android:id="@+id/tv_step_0"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Leer tu ROM"
+                android:textColor="@color/sa2_white"
+                android:textSize="14sp" />
+            <TextView
+                android:id="@+id/tv_step_1"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Verificar la copia"
+                android:textColor="@color/sa2_white"
+                android:textSize="14sp" />
+            <TextView
+                android:id="@+id/tv_step_2"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Armar el juego"
+                android:textColor="@color/sa2_white"
+                android:textSize="14sp" />
+            <TextView
+                android:id="@+id/tv_step_3"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Comprobar el resultado"
+                android:textColor="@color/sa2_white"
+                android:textSize="14sp" />
+            <ProgressBar
+                android:id="@+id/progress_bar"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:max="100"
+                android:progress="0" />
+            <TextView
+                android:id="@+id/tv_percent"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="center"
+                android:text="0 %"
+                android:textColor="@color/sa2_gold"
+                android:textSize="22sp" />
+            <TextView
+                android:id="@+id/tv_detail"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:gravity="center"
+                android:text="Esperando tu ROM"
+                android:textColor="@color/sa2_text"
+                android:textSize="13sp" />
+        </LinearLayout>
+        <Button
+            android:id="@+id/btn_action"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:background="@drawable/bg_action"
+            android:minHeight="54dp"
+            android:text="ELEGIR MI ROM"
+            android:textColor="#FF10204A"
+            android:textSize="18sp" />
+
+        <Button
+            android:id="@+id/btn_settings"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_card"
+            android:minHeight="48dp"
+            android:text="AJUSTES"
+            android:textColor="@color/sa2_gold"
+            android:textSize="14sp" />
+
+        <LinearLayout
+            android:id="@+id/settings_panel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:padding="16dp"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Ajustes"
+                android:textColor="@color/sa2_white"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="• Pantalla completa: activada por defecto.
+• Posición de botones: usa el botón circular en el juego para volver aquí.
+• Próximamente: editor de layout de controles."
+                android:textColor="@color/sa2_text"
+                android:textSize="13sp" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

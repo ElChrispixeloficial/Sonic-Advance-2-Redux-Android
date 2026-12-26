@@ -1,4 +1,9 @@
-plugins { id 'com.android.application' }
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android' version '2.0.21'
+}
+
+def legacyPlayerTemplate = project.hasProperty('legacyPlayerTemplate')
 
 android {
     namespace 'com.chrispixel.sa2redux'
@@ -17,4 +22,22 @@ android {
     externalNativeBuild { cmake { path 'src/main/cpp/CMakeLists.txt'; version '3.22.1' } }
     // SDLActivity sale del código fuente de SDL2 que descarga preparar.sh
     sourceSets { main { java.srcDirs += '../SDL2/android-project/app/src/main/java' } }
+    packagingOptions {
+        jniLibs {
+            useLegacyPackaging legacyPlayerTemplate
+        }
+    }
+}
+
+dependencies {
+    implementation "org.jetbrains.kotlin:kotlin-stdlib:2.0.21"
+}
+
+tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
+    kotlinOptions.jvmTarget = '1.8'
+}
+
+// Con la receta presente (o en la plantilla del builder), la APK sale sin libmain.so
+if (file('src/main/assets/juego.sar').exists() || legacyPlayerTemplate) {
+    android.packagingOptions.jniLibs.excludes.add('**/libmain.so')
 }

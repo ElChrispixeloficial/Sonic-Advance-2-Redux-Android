@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="sa2_blue">#FF1565E8</color>
+    <color name="sa2_gold">#FFFFC928</color>
+    <color name="sa2_dark">#FF07123A</color>
+    <color name="sa2_panel">#FF0B1B3D</color>
+    <color name="sa2_text">#FFDCE8FF</color>
+    <color name="sa2_white">#FFFFFFFF</color>
+    <color name="sa2_muted">#FF9FB2C8</color>
+</resources>

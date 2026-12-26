@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true"
+    android:background="@color/sa2_dark">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="28dp"
+        android:paddingEnd="28dp"
+        android:paddingTop="18dp"
+        android:paddingBottom="18dp">
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:text="SA2 REDUX BUILDER"
+            android:textColor="@color/sa2_gold"
+            android:textSize="28sp"
+            android:textStyle="bold|italic" />
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center"
+            android:text="Crea tu APK en el teléfono con tu ROM legal (USA)"
+            android:textColor="@color/sa2_text"
+            android:textSize="12sp" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:orientation="vertical"
+            android:paddingStart="18dp"
+            android:paddingEnd="18dp"
+            android:paddingTop="10dp"
+            android:paddingBottom="10dp"
+            android:background="@drawable/bg_card">
+            <TextView
+                android:id="@+id/tv_step_0"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="○  Descargar pack de compilación"
+                android:textColor="@color/sa2_muted"
+                android:textSize="12sp" />
+            <TextView
+                android:id="@+id/tv_step_1"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="○  Preparar archivos"
+                android:textColor="@color/sa2_muted"
+                android:textSize="12sp" />
+            <TextView
+                android:id="@+id/tv_step_2"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="○  Extraer recursos de la ROM"
+                android:textColor="@color/sa2_muted"
+                android:textSize="12sp" />
+            <TextView
+                android:id="@+id/tv_step_3"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="○  Convertir gráficos y sonido"
+                android:textColor="@color/sa2_muted"
+                android:textSize="12sp" />
+            <TextView
+                android:id="@+id/tv_step_4"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="○  Compilar el juego"
+                android:textColor="@color/sa2_muted"
+                android:textSize="12sp" />
+            <TextView
+                android:id="@+id/tv_step_5"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="○  Enlazar libmain.so"
+                android:textColor="@color/sa2_muted"
+                android:textSize="12sp" />
+            <TextView
+                android:id="@+id/tv_step_6"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="○  Generar juego.sar"
+                android:textColor="@color/sa2_muted"
+                android:textSize="12sp" />
+            <TextView
+                android:id="@+id/tv_step_7"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="○  Empaquetar y firmar la APK"
+                android:textColor="@color/sa2_muted"
+                android:textSize="12sp" />
+            <ProgressBar
+                android:id="@+id/progress_bar"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:max="100"
+                android:progress="0" />
+            <TextView
+                android:id="@+id/tv_percent"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:gravity="center"
+                android:text="0 %"
+                android:textColor="@color/sa2_gold"
+                android:textSize="20sp" />
+            <TextView
+                android:id="@+id/tv_status"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:gravity="center"
+                android:text="ESPERANDO"
+                android:textColor="@color/sa2_muted"
+                android:textSize="11sp" />
+            <TextView
+                android:id="@+id/tv_detail"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:gravity="center"
+                android:text="Preparando el builder…"
+                android:textColor="@color/sa2_text"
+                android:textSize="12sp" />
+        </LinearLayout>
+        <Button
+            android:id="@+id/btn_action"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/bg_action"
+            android:minHeight="50dp"
+            android:text="DESCARGAR PACK"
+            android:textColor="#FF10204A"
+            android:textSize="16sp" />
+        <Button
+            android:id="@+id/btn_local"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_card"
+            android:minHeight="42dp"
+            android:text="IMPORTAR PACK LOCAL (.ZIP)"
+            android:textColor="@color/sa2_gold"
+            android:textSize="12sp" />
+    </LinearLayout>
+</ScrollView>

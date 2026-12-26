@@ -43,6 +43,35 @@ The debug APK is generated at:
 android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
+## On-device builder
+
+The `android/builder` module produces the lightweight builder APK. It does not
+embed the compiler, the game or the ROM. Build it with:
+
+```bash
+cd android
+gradle :builder:assembleRelease
+```
+
+By default it downloads the compiler pack from the `v1.0.0` GitHub release.
+For development or local hosting, override the URL and SHA-256 at build time:
+
+```bash
+gradle :builder:assembleDebug \
+  -Psa2PackUrl=https://example.com/sa2-builder-pack-arm64.zip \
+  -Psa2PackSha256=<sha256>
+```
+
+The pack layout is:
+
+```text
+toolchain/ tools/ libs/ source/
+player-template.apk signing.properties signing.p12
+```
+
+The pack contains no ROM, no `libmain.so` and no `juego.sar`; the builder
+extracts the game assets from the user's own ROM.
+
 ## Important
 
 - Do not publish the ROM or extracted commercial game assets.

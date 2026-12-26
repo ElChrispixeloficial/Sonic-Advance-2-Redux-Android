@@ -29,7 +29,16 @@ The project combines a native Android application with an adapted game engine an
 - Touchscreen controls
 - Functional menus and gameplay
 - Native audio support
+- On-device builder with on-demand compiler pack download
 - Tested on Android 15
+
+## 📦 Official release
+
+Download the latest APKs from the [Releases page](https://github.com/ElChrispixeloficial/Sonic-Advance-2-Redux-Android/releases/latest).
+
+The lightweight **SA2 Redux Builder** APK does not include the compiler or the game. On first use it downloads the compilation pack from the release, then asks for your own **Sonic Advance 2 (USA)** ROM. It extracts the assets, builds and signs a playable APK, and saves both the APK and `juego.sar` in `Descargas/SA2Redux`. The pack can also be imported manually from a local ZIP.
+
+No ROM, compiled game or extracted game assets are included in the builder or in the pack. You must own and dump your own cartridge.
 
 ## 🏗️ Technical architecture
 
@@ -78,8 +87,9 @@ The directive was corrected to `.align 3`, restoring the intended 24-byte entry 
 - [ ] Improve the touch interface
 - [ ] Expand device compatibility testing
 - [ ] Continue Android UI modernization
-- [ ] Prepare signed release builds
-- [ ] Document the complete build process
+- [x] Prepare signed release builds
+- [x] Add on-device APK builder
+- [x] Document the complete build process
 
 ## 📄 Credits
 

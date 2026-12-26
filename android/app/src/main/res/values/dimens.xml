@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="sa2_screen_margin">32dp</dimen>
+    <dimen name="sa2_card_margin_top">24dp</dimen>
+    <dimen name="sa2_button_height">56dp</dimen>
+</resources>
