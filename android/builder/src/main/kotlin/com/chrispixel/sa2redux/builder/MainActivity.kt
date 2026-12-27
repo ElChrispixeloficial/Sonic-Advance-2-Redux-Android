@@ -90,7 +90,7 @@ class MainActivity : Activity() {
         try {
             Workspace.ensureStructure()
             packDir = Workspace.packDir()
-            packReady = PackInstaller.isReady(packDir)
+            packReady = PackInstaller.isReady(packDir, BuildConfig.PACK_SHA256)
         } catch (_: Exception) {
             packReady = false
         }
@@ -118,18 +118,20 @@ class MainActivity : Activity() {
         }
         if (packReady) {
             local.visibility = View.GONE
+            local.isEnabled = true
             action.isEnabled = true
             action.text = "ELEGIR ROM Y CREAR APK"
             render(-1, 0, 100, "Pack listo. Elige tu ROM de Sonic Advance 2 (USA).")
         } else {
+            val outdated = Workspace.packDir().exists() && !packReady
             local.visibility = View.VISIBLE
             local.isEnabled = true
             action.isEnabled = true
             action.text = "DESCARGAR PACK DE COMPILACIÓN"
-            val msg = if (BuildConfig.PACK_URL.isBlank()) {
-                "Primera vez: descarga el pack al pulsar el botón. La URL aún no está configurada; también puedes importar el ZIP local."
-            } else {
-                "Primera vez: se descargará el pack de compilación (solo una vez) en ${Workspace.root().absolutePath}/pack"
+            val msg = when {
+                outdated -> "El pack instalado no corresponde a esta versión del builder. Descarga el pack actualizado para obtener el editor de layout y el icono nuevo."
+                BuildConfig.PACK_URL.isBlank() -> "Primera vez: descarga el pack al pulsar el botón. La URL aún no está configurada; también puedes importar el ZIP local."
+                else -> "Antes de compilar hay que descargar el pack actualizado (solo una vez por versión). También puedes importarlo con «IMPORTAR PACK LOCAL (.ZIP)»."
             }
             render(-1, -1, 0, msg)
         }
@@ -152,7 +154,7 @@ class MainActivity : Activity() {
             return
         }
         packDir = Workspace.packDir()
-        packReady = PackInstaller.isReady(packDir)
+        packReady = PackInstaller.isReady(packDir, BuildConfig.PACK_SHA256)
         if (packReady) pickRom() else startDownload()
     }
 
@@ -193,7 +195,7 @@ class MainActivity : Activity() {
                 }
                 ui {
                     finishBusy()
-                    packReady = PackInstaller.isReady(packDir)
+                    packReady = PackInstaller.isReady(packDir, BuildConfig.PACK_SHA256)
                     refreshIdle()
                 }
             } catch (t: Throwable) {
@@ -218,7 +220,7 @@ class MainActivity : Activity() {
                 }
                 ui {
                     finishBusy()
-                    packReady = PackInstaller.isReady(packDir)
+                    packReady = PackInstaller.isReady(packDir, BuildConfig.PACK_SHA256)
                     refreshIdle()
                 }
             } catch (t: Throwable) {
@@ -279,7 +281,7 @@ class MainActivity : Activity() {
             } catch (t: Throwable) {
                 ui {
                     finishBusy()
-                    packReady = PackInstaller.isReady(packDir)
+                    packReady = PackInstaller.isReady(packDir, BuildConfig.PACK_SHA256)
                     action.text = "REINTENTAR"
                     action.isEnabled = true
                     local.visibility = if (packReady) View.GONE else View.VISIBLE
@@ -330,9 +332,10 @@ class MainActivity : Activity() {
         action.text = "BORRANDO…"
         render(7, 7, 100, "Borrando ${Workspace.root().absolutePath}…")
         Thread({
-            val rootOk = Workspace.deleteRoot()
-            val runtimeDir = Workspace.runtimeDir(applicationContext)
-            val runtimeOk = !runtimeDir.exists() || runtimeDir.deleteRecursively()
+            Workspace.deleteRoot()
+            Workspace.deleteRuntime(applicationContext)
+            val rootOk = !Workspace.root().exists()
+            val runtimeOk = !Workspace.runtimeDir(applicationContext).exists()
             ui {
                 finishBusy()
                 packReady = false

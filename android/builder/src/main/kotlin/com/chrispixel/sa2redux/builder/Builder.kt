@@ -103,7 +103,7 @@ class Builder(
     private data class Conv(val input: String, val output: String, val args: List<String>)
 
     fun build(romUri: Uri, p: BuilderProgress): BuildResult {
-        if (!PackInstaller.isReady(packDir)) throw IOException("El pack de compilación está incompleto.")
+        if (!PackInstaller.isReady(packDir, BuildConfig.PACK_SHA256)) throw IOException("El pack de compilación no corresponde a la versión de este builder. Vuelve a descargar el pack.")
         if (!RuntimeToolchain.isReady(runtimeDir)) throw IOException("El runtime interno de compilación está incompleto.")
         if (!outputDir.isDirectory && !outputDir.mkdirs()) {
             throw IOException("No se pudo crear la carpeta de salida ${outputDir.absolutePath}")

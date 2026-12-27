@@ -8,14 +8,14 @@ def packSha = (findProperty('sa2PackSha256') ?: '5ce0945e345d4146690c4e074e8798b
 
 android {
     namespace 'com.chrispixel.sa2redux.builder'
-    compileSdk 34
+    compileSdk 29
 
     defaultConfig {
         applicationId 'com.chrispixel.sa2redux.builder'
         minSdk 24
         targetSdk 28
-        versionCode 3
-        versionName '1.0.2'
+        versionCode 4
+        versionName '1.0.3'
         buildConfigField 'String', 'PACK_URL', '"' + packUrl.replace('\\', '\\\\').replace('"', '\\"') + '"'
         buildConfigField 'String', 'PACK_SHA256', '"' + packSha.replace('\\', '\\\\').replace('"', '\\"') + '"'
     }

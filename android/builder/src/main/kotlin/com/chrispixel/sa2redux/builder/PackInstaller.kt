@@ -15,6 +15,7 @@ import java.security.MessageDigest
 import java.util.zip.ZipFile
 
 object PackInstaller {
+    private const val PACK_ID = ".pack-id"
     private val REQUIRED = listOf(
         "toolchain/bin/clang",
         "toolchain/bin/clang++",
@@ -33,9 +34,18 @@ object PackInstaller {
         "signing.p12"
     )
 
-    fun isReady(packDir: File): Boolean {
+    fun isReady(packDir: File, expectedSha256: String = ""): Boolean {
         if (!File(packDir, "toolchain/lib").isDirectory) return false
-        return REQUIRED.all { File(packDir, it).isFile }
+        if (!REQUIRED.all { File(packDir, it).isFile }) return false
+        val want = expectedSha256.trim().lowercase()
+        if (want.isEmpty()) return true
+        val id = File(packDir, PACK_ID)
+        if (!id.isFile) return false
+        return try {
+            id.readText().trim().lowercase() == want
+        } catch (_: Exception) {
+            false
+        }
     }
 
     fun downloadAndInstall(
@@ -83,7 +93,7 @@ object PackInstaller {
             conn.disconnect()
             verifySha(digest.digest(), expectedSha256)
             progress(60, "Extrayendo pack…")
-            extractAndInstall(zip, packDir) { p, detail ->
+            extractAndInstall(zip, packDir, expectedSha256) { p, detail ->
                 progress(60 + p * 40 / 100, detail)
             }
         } finally {
@@ -126,7 +136,7 @@ object PackInstaller {
             }
             verifySha(digest.digest(), expectedSha256)
             progress(20, "Extrayendo pack…")
-            extractAndInstall(zip, packDir) { p, detail ->
+            extractAndInstall(zip, packDir, expectedSha256) { p, detail ->
                 progress(20 + p * 80 / 100, detail)
             }
         } finally {
@@ -167,7 +177,7 @@ object PackInstaller {
         if (got != want) throw IOException("El pack descargado no coincide con el SHA-256 esperado.")
     }
 
-    private fun extractAndInstall(zip: File, packDir: File, progress: (Int, String) -> Unit) {
+    private fun extractAndInstall(zip: File, packDir: File, expectedSha256: String, progress: (Int, String) -> Unit) {
         val parent = packDir.parentFile ?: throw IOException("Ruta de pack inválida")
         val tmp = File(parent, "sa2pack.tmp")
         if (tmp.exists()) tmp.deleteRecursively()
@@ -227,6 +237,8 @@ object PackInstaller {
             }
             setExecutable(root)
             if (!isReady(root)) throw IOException("El pack no tiene la estructura esperada (faltan archivos).")
+            val want = expectedSha256.trim().lowercase()
+            if (want.isNotEmpty()) File(root, PACK_ID).writeText(want + "\n")
             if (packDir.exists()) packDir.deleteRecursively()
             if (!root.renameTo(packDir)) throw IOException("No se pudo instalar el pack en ${packDir.absolutePath}")
             progress(100, "Pack listo")
